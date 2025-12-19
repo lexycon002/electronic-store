@@ -67,9 +67,10 @@ export default function FeaturedProd() {
           <div className="col-span-full text-red-600">{error}</div>
         ) : products.length > 0 ? (
           products.map((product) => (
-            <div
+            <a
               key={product.id}
-              className="relative bg-white p-4 rounded-xl shadow-md hover:shadow-lg transition"
+              href={`/product/${product.id ?? product.goods_id}`}
+              className="relative bg-white p-4 rounded-xl shadow-md hover:shadow-lg transition block"
             >
               <span className="absolute top-3 left-3 bg-gray-100 text-gray-800 text-xs font-bold px-3 py-1 rounded-full">
                 Sale!
@@ -101,11 +102,11 @@ export default function FeaturedProd() {
                 </div>
               </div>
 
-            <div className="gap-4 p-4 flex items-center justify-between">
+              <div className="gap-4 p-4 flex items-center justify-between">
                     <CustomButton label="Buy Now" className="flex items-center justify-center w-60"/>
                     <CustomButton label={<ShoppingCart size={27}/>} className="w-20 p-4 flex items-center justify-center"/>
                     </div>
-            </div>
+            </a>
           ))
         ) : (
           <div className="col-span-full text-gray-500">No products available</div>

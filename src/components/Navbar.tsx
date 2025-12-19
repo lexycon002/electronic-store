@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { Search, X, Menu, ShoppingCart, ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
+import { useCart } from "@/context/CartContext";
 
 function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false); // for mobile only
+  const { state: { items } } = useCart();
 
   return (
     <div>
@@ -26,7 +28,9 @@ function Navbar() {
               onClick={() => setIsMenuOpen(true)}
             />
           )}
-          <h2 className="font-bold text-xl md:text-3xl">Electronic Store</h2>
+          <Link href="/home">
+              <h2 className="font-bold text-xl md:text-3xl">Electronic Store</h2>
+          </Link>
         </div>
 
         {/* Search Area */}
@@ -41,10 +45,14 @@ function Navbar() {
 
         {/* Cart Area */}
         <div className="relative">
-          <ShoppingCart className="text-3xl cursor-pointer" />
-          <span className="absolute -top-2 -right-2 bg-red-600 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full">
-            3
-          </span>
+          <Link href="/cart">
+            <ShoppingCart className="text-3xl cursor-pointer" />
+            {items.length > 0 && (
+              <span className="absolute -top-2 -right-2 bg-red-600 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full">
+                {items.length}
+              </span>
+            )}
+          </Link>
         </div>
       </div>
 
@@ -110,10 +118,10 @@ function Navbar() {
 
           {/* Normal Menu Items */}
           <li className="px-4 py-2 hover:bg-white hover:text-black">
-            <Link href="/products/home-appliances">Home Appliances</Link>
+            <Link href="/home-appliances">Home Appliances</Link>
           </li>
           <li className="px-4 py-2 hover:bg-white hover:text-black">
-            <Link href="/products/audio">Audio & Videos</Link>
+            <Link href="/audio">Audio & Videos</Link>
           </li>
           <li className="px-4 py-2 hover:bg-white hover:text-black">
             <Link href="/products/refrigerator">Refrigerator</Link>

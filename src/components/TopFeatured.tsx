@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { categories, category, formatToNaira } from "@/_lib/utils";
+import { category, formatToNaira } from "@/_lib/utils";
+import { paginate, getCompactPageRange } from "@/_lib/pagination";
 import Image from "next/image";
-import { ShoppingCart } from "lucide-react";
+import Link from "next/link";
 
 type Product = {
   id: string | number;
@@ -22,7 +23,8 @@ function TopFeatured() {
   const [categoryIdx, setCategoryIdx] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [displayCount, setDisplayCount] = useState(16); // Initial number of items
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 12; // show 12 items per page
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -66,7 +68,8 @@ function TopFeatured() {
   });
 
   const sorted = [...filtered];
-  const displayedProducts = sorted.slice(0, displayCount);
+  const { items: pageItems, totalPages } = paginate(sorted, currentPage, itemsPerPage);
+  const pageRange = getCompactPageRange(totalPages, currentPage);
 
   return (
     <div>
@@ -78,7 +81,7 @@ function TopFeatured() {
           <select
             id="category"
             value={categoryIdx}
-            onChange={(e) => setCategoryIdx(Number(e.target.value))}
+            onChange={(e) => { setCategoryIdx(Number(e.target.value)); setCurrentPage(1); }}
             className="border rounded px-2 py-1"
           >
             {category.map((cat, idx) => (
@@ -99,58 +102,83 @@ function TopFeatured() {
       ) : (
         <>
           <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {displayedProducts.map((product) => (
-              <li
-                key={String(product.id)}
-                className="bg-white p-4 rounded shadow hover:shadow-lg transition-shadow"
-              >
-                <div className="font-semibold mb-2 line-clamp-2">
-                  {product.name}
-                </div>
-                {product.image && (
-                  <Image
-                    src={product.image}
-                    alt={product.name}
-                    width={400}
-                    height={400}
-                    className="w-full h-40 object-contain mb-2"
-                    unoptimized
-                  />
-                )}
-                <div className="text-md text-gray-600 md:text-lg">
-                  Price: {formatToNaira(product.price)}
-                </div>
-                {product.oldPrice !== "0.00" && (
-                  <div className="text-sm text-gray-500 line-through">
-                    {formatToNaira(product.oldPrice)}
+            {pageItems.map((product) => (
+              <li key={String(product.id)}>
+                <Link
+                  href={`/product/${product.id}`}
+                  className="block bg-white p-4 rounded shadow hover:shadow-lg transition-shadow"
+                >
+                  <div className="font-semibold mb-2 line-clamp-2">
+                    {product.name}
                   </div>
-                )}
-                {product.rating > 0 && (
-                  <div className="text-sm text-yellow-500">
-                    ⭐ {product.rating}
+                  {product.image && (
+                    <Image
+                      src={product.image}
+                      alt={product.name}
+                      width={400}
+                      height={400}
+                      className="w-full h-40 object-contain mb-2"
+                      unoptimized
+                    />
+                  )}
+                  <div className="text-md text-gray-600 md:text-lg">
+                    Price: {formatToNaira(product.price)}
                   </div>
-                )}
-                <div className="flex justify-between items-center mt-2">
-                  <div className="text-sm text-gray-400 lg:text-md">
-                    {product.sales && product.sales !== "0"
-                      ? `Sold: ${product.sales}`
-                      : "No sales yet"}
+                  {product.oldPrice !== "0.00" && (
+                    <div className="text-sm text-gray-500 line-through">
+                      {formatToNaira(product.oldPrice)}
+                    </div>
+                  )}
+                  {product.rating > 0 && (
+                    <div className="text-sm text-yellow-500">
+                      ⭐ {product.rating}
+                    </div>
+                  )}
+                  <div className="flex justify-between items-center mt-2">
+                    <div className="text-sm text-gray-400 lg:text-md">
+                      {product.sales && product.sales !== "0"
+                        ? `Sold: ${product.sales}`
+                        : "No sales yet"}
+                    </div>
                   </div>
-                  <button className="cursor-pointer p-2 text-purple-600 hover:text-purple-950 transition-colors">
-                    <ShoppingCart size={20} />
-                  </button>
-                </div>
+                </Link>
               </li>
             ))}
           </ul>
 
-          {displayedProducts.length < sorted.length && (
-            <div className="text-center mt-8 mb-8">
+          {totalPages > 1 && (
+            <div className="flex justify-center items-center gap-2 mt-8 mb-8">
               <button
-                onClick={() => setDisplayCount((prev) => prev + 12)}
-                className="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                className={`px-3 py-1 rounded ${currentPage === 1 ? 'bg-gray-200 text-gray-500' : 'bg-blue-600 text-white hover:bg-blue-700'}`}
               >
-                Load More ({sorted.length - displayedProducts.length} more items)
+                Prev
+              </button>
+
+              <div className="flex gap-1">
+                {pageRange.map((p, idx) =>
+                  p === "..." ? (
+                    <span key={`dot-${idx}`} className="px-3 py-1">&hellip;</span>
+                  ) : (
+                    <button
+                      key={p}
+                      onClick={() => setCurrentPage(p)}
+                      className={`px-3 py-1 rounded ${p === currentPage ? 'bg-purple-600 text-white' : 'bg-white text-gray-700 border'}`}
+                      aria-current={p === currentPage ? 'page' : undefined}
+                    >
+                      {p}
+                    </button>
+                  )
+                )}
+              </div>
+
+              <button
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+                className={`px-3 py-1 rounded ${currentPage === totalPages ? 'bg-gray-200 text-gray-500' : 'bg-blue-600 text-white hover:bg-blue-700'}`}
+              >
+                Next
               </button>
             </div>
           )}

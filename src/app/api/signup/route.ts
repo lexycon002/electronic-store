@@ -1,6 +1,6 @@
 export const runtime = "nodejs";
 
-import { addUser } from "@/_lib/server/Userstore";
+import { addUser } from "@/_lib/server/userStore";
 import { NextResponse } from "next/server";
 
 

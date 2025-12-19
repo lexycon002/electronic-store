@@ -52,13 +52,11 @@ export const images = [
 export const categories = [
     {
         name: "Smartphones",    
-        image: "/images/phone-1.png",
         prod_quantity: 6,
         button: "Shop Now",
     },
     {
         name: "PC & Laptops",    
-        image: "/images/laptop.png",
         prod_quantity: 4,
         button: "Shop Now",
     },
@@ -70,25 +68,25 @@ export const categories = [
     },
     { 
         name: "Cameras",    
-        image: "/images/camera.png",
+        // image: "/images/camera.png",
         prod_quantity: 3,
         button: "Shop Now",
     },
     {
         name: "Sound Systems",    
-        image: "/images/sound-system-1.png",
+        // image: "/images/sound-system-1.png",
         prod_quantity: 9,
         button: "Shop Now",
     },
     {
         name: "Air Conditioners",    
-        image: "/images/air-conditioners.png",
+        // image: "/images/air-conditioners.png",
         prod_quantity: 7,
         button: "Shop Now",
     },
     {
         name: "Bedroom Furniture",
-        image: "/images/bedroom-furniture.png",
+        // image: "/images/bedroom-furniture.png",
         prod_quantity: 8,
         button: "Shop Now",
     },
@@ -125,14 +123,27 @@ export function formatToNaira(usdPrice: string | number): string {
     ? usdPrice.replace('$', '').replace(',', '') 
     : usdPrice.toString();
 
-  // Convert to number and multiply by current exchange rate (as of Oct 2025)
-  const nairaAmount = parseFloat(cleanPrice) * 800; // Using 800 NGN = 1 USD
+  // Convert to number and multiply by exchange rate.
+  // Use NEXT_PUBLIC_USD_TO_NGN env var when available (client-side and server-side),
+  // otherwise fall back to 800.
+  let rate = 800;
+  try {
+    const env = typeof process !== 'undefined' ? (process.env.NEXT_PUBLIC_USD_TO_NGN || process.env.NEXT_PUBLIC_USD_TO_NGN) : undefined;
+    const parsed = env ? Number(env) : NaN;
+    if (Number.isFinite(parsed) && parsed > 0) rate = parsed;
+  } catch {
+    // ignore and use fallback
+  }
 
-  // Format with thousand separators
-  return '₦' + nairaAmount.toLocaleString('en-NG', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0
-  });
+  const nairaAmount = parseFloat(cleanPrice) * rate;
+
+  // Format with thousand separators (no decimals)
+  return (
+    '₦' + nairaAmount.toLocaleString('en-NG', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    })
+  );
 }
 
 export const category = [
