@@ -1,14 +1,26 @@
 "use client";
 
-import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
+import { useMemo, useState } from "react";
 import { useCart } from "@/context/CartContext";
 import { formatToNaira } from "@/_lib/utils";
 
+const countryOptions = [
+  "United Kingdom (UK)",
+  "United States (US)",
+  "Nigeria",
+  "Canada",
+  "Germany",
+  "Australia",
+];
+
 export default function CheckoutPage() {
   const router = useRouter();
-  const { state: { items }, clearCart } = useCart();
+  const {
+    state: { items },
+  } = useCart();
 
   const [form, setForm] = useState({
     email: "",
@@ -27,20 +39,37 @@ export default function CheckoutPage() {
   const [errors, setErrors] = useState<string[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<string | null>(null);
 
-  const subtotal = items.reduce((total, item) => {
-    const price = parseFloat(String(item.price).replace(/[^0-9.]/g, "")) || 0;
-    return total + price * item.quantity;
-  }, 0);
+  const subtotal = useMemo(
+    () =>
+      items.reduce((total, item) => {
+        const price = parseFloat(String(item.price).replace(/[^0-9.]/g, "")) || 0;
+        return total + price * item.quantity;
+      }, 0),
+    [items]
+  );
+
+  const shippingEstimate = subtotal > 0 ? 1500 : 0;
+  const grandTotal = subtotal + shippingEstimate;
+
+  const progressSteps = [
+    { label: "Shipping", active: true },
+    { label: "Payment", active: paymentMethod !== null },
+    { label: "Review", active: false },
+  ];
+
+  const fieldClass =
+    "w-full rounded-[28px] border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-900 shadow-sm transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
   function validate() {
     const errs: string[] = [];
-    if (!form.firstName.trim()) errs.push("Billing First name is a required field.");
-    if (!form.lastName.trim()) errs.push("Billing Last name is a required field.");
-    if (!form.address.trim()) errs.push("Billing Street address is a required field.");
-    if (!form.city.trim()) errs.push("Billing Town / City is a required field.");
-    if (!form.zip.trim()) errs.push("Billing ZIP Code is a required field.");
-    if (!form.phone.trim()) errs.push("Billing Phone is a required field.");
-    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.push("Billing Email address is a required field.");
+    if (!form.firstName.trim()) errs.push("First name is required.");
+    if (!form.lastName.trim()) errs.push("Last name is required.");
+    if (!form.address.trim()) errs.push("Street address is required.");
+    if (!form.city.trim()) errs.push("Town / City is required.");
+    if (!form.zip.trim()) errs.push("ZIP code is required.");
+    if (!form.phone.trim()) errs.push("Phone number is required.");
+    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
+      errs.push("A valid email address is required.");
     return errs;
   }
 
@@ -52,172 +81,330 @@ export default function CheckoutPage() {
       return;
     }
     setErrors([]);
-    // If no payment chosen, prompt user to choose before placing order
     if (!paymentMethod) {
-      setErrors(["Please choose a payment method (Paystack or Stripe) before placing order."]);
+      setErrors(["Select a payment method before placing your order."]);
       return;
     }
-
-    // Redirect to the corresponding test payment page (simulates real integration)
     router.push(`/checkout/${paymentMethod}`);
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="grid lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2">
-          {errors.length > 0 && (
-            <div className="border border-red-400 bg-red-50 text-red-700 p-4 mb-6">
-              <ul className="list-disc pl-5">
-                {errors.map((err, i) => (
-                  <li key={i}>{err}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-6 w-4/5 bg-white p-6 rounded shadow">
-            <h2 className="text-xl font-bold mb-2">Contact</h2>
-            <input
-              aria-label="Email Address"
-              placeholder="Email Address *"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className={`w-full px-3 py-2 border rounded ${errors.some(er => er.toLowerCase().includes('email')) ? 'border-red-500' : ''}`}
-            />
-
-            <h3 className="text-lg font-semibold">Billing Details</h3>
-            <div className="grid grid-cols-2 gap-4">
-              <input
-                placeholder="First name *"
-                value={form.firstName}
-                onChange={(e) => setForm({ ...form, firstName: e.target.value })}
-                className={`px-3 py-2 border rounded ${errors.some(er => er.toLowerCase().includes('first name')) ? 'border-red-500' : ''}`}
-              />
-              <input
-                placeholder="Last name *"
-                value={form.lastName}
-                onChange={(e) => setForm({ ...form, lastName: e.target.value })}
-                className={`px-3 py-2 border rounded ${errors.some(er => er.toLowerCase().includes('last name')) ? 'border-red-500' : ''}`}
-              />
-            </div>
-
-            <div>
-              {/* Full country selector */}
-              <select
-                className="w-full px-3 py-1 h-10 border rounded mb-3"
-                value={form.country}
-                onChange={(e) => setForm({ ...form, country: e.target.value })}
-              >
-                {[
-                  'Afghanistan','Åland Islands','Albania','Algeria','American Samoa','Andorra','Angola','Anguilla','Antarctica','Antigua and Barbuda','Argentina','Armenia','Aruba','Australia','Austria','Azerbaijan','Bahamas','Bahrain','Bangladesh','Barbados','Belarus','Belgium','Belize','Benin','Bermuda','Bhutan','Bolivia','Bonaire, Sint Eustatius and Saba','Bosnia and Herzegovina','Botswana','Bouvet Island','Brazil','British Indian Ocean Territory','Brunei Darussalam','Bulgaria','Burkina Faso','Burundi','Cabo Verde','Cambodia','Cameroon','Canada','Cayman Islands','Central African Republic','Chad','Chile','China','Christmas Island','Cocos (Keeling) Islands','Colombia','Comoros','Congo','Congo (Democratic Republic)','Cook Islands','Costa Rica','Côte d’Ivoire','Croatia','Cuba','Curaçao','Cyprus','Czechia','Denmark','Djibouti','Dominica','Dominican Republic','Ecuador','Egypt','El Salvador','Equatorial Guinea','Eritrea','Estonia','Eswatini','Ethiopia','Falkland Islands (Malvinas)','Faroe Islands','Fiji','Finland','France','French Guiana','French Polynesia','French Southern Territories','Gabon','Gambia','Georgia','Germany','Ghana','Gibraltar','Greece','Greenland','Grenada','Guadeloupe','Guam','Guatemala','Guernsey','Guinea','Guinea-Bissau','Guyana','Haiti','Heard Island and McDonald Islands','Holy See','Honduras','Hong Kong','Hungary','Iceland','India','Indonesia','Iran','Iraq','Ireland','Isle of Man','Israel','Italy','Jamaica','Japan','Jersey','Jordan','Kazakhstan','Kenya','Kiribati','Kuwait','Kyrgyzstan','Lao People\'s Democratic Republic','Latvia','Lebanon','Lesotho','Liberia','Libya','Liechtenstein','Lithuania','Luxembourg','Macao','Madagascar','Malawi','Malaysia','Maldives','Mali','Malta','Marshall Islands','Martinique','Mauritania','Mauritius','Mayotte','Mexico','Micronesia','Moldova','Monaco','Mongolia','Montenegro','Montserrat','Morocco','Mozambique','Myanmar','Namibia','Nauru','Nepal','Netherlands','New Caledonia','New Zealand','Nicaragua','Niger','Nigeria','Niue','Norfolk Island','North Macedonia','Northern Mariana Islands','Norway','Oman','Pakistan','Palau','Palestine','Panama','Papua New Guinea','Paraguay','Peru','Philippines','Pitcairn','Poland','Portugal','Puerto Rico','Qatar','Réunion','Romania','Russian Federation','Rwanda','Saint Barthélemy','Saint Helena, Ascension and Tristan da Cunha','Saint Kitts and Nevis','Saint Lucia','Saint Martin (French part)','Saint Pierre and Miquelon','Saint Vincent and the Grenadines','Samoa','San Marino','Sao Tome and Principe','Saudi Arabia','Senegal','Serbia','Seychelles','Sierra Leone','Singapore','Sint Maarten (Dutch part)','Slovakia','Slovenia','Solomon Islands','Somalia','South Africa','South Georgia and the South Sandwich Islands','South Korea','South Sudan','Spain','Sri Lanka','Sudan','Suriname','Svalbard and Jan Mayen','Sweden','Switzerland','Syrian Arab Republic','Taiwan','Tajikistan','Tanzania','Thailand','Timor-Leste','Togo','Tokelau','Tonga','Trinidad and Tobago','Tunisia','Turkey','Turkmenistan','Turks and Caicos Islands','Tuvalu','Uganda','Ukraine','United Arab Emirates','United Kingdom (UK)','United States (US)','United States Minor Outlying Islands','Uruguay','Uzbekistan','Vanuatu','Venezuela','Viet Nam','Virgin Islands (British)','Virgin Islands (U.S.)','Wallis and Futuna','Western Sahara','Yemen','Zambia','Zimbabwe'
-                ].map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-              <input
-                placeholder="House number and street name *"
-                value={form.address}
-                onChange={(e) => setForm({ ...form, address: e.target.value })}
-                className={`w-full px-3 py-2 border rounded ${errors.some(er => er.toLowerCase().includes('street')) ? 'border-red-500' : ''}`}
-              />
-            </div>
-
-            <input
-              placeholder="Apartment, suite, unit, etc. (optional)"
-              value={form.apartment}
-              onChange={(e) => setForm({ ...form, apartment: e.target.value })}
-              className="w-full px-3 py-2 border rounded"
-            />
-
-            <div className="grid grid-cols-3 gap-4">
-              <input
-                placeholder="Town / City *"
-                value={form.city}
-                onChange={(e) => setForm({ ...form, city: e.target.value })}
-                className={`px-3 py-2 border rounded ${errors.some(er => er.toLowerCase().includes('town') || er.toLowerCase().includes('city')) ? 'border-red-500' : ''}`}
-              />
-              <select className="px-3 py-2 border rounded">
-                <option>California</option>
-              </select>
-              <input
-                placeholder="Postcode / ZIP *"
-                value={form.zip}
-                onChange={(e) => setForm({ ...form, zip: e.target.value })}
-                className={`px-3 py-2 border rounded ${errors.some(er => er.toLowerCase().includes('zip') || er.toLowerCase().includes('zip code')) ? 'border-red-500' : ''}`}
-              />
-            </div>
-
-            <input
-              placeholder="Phone *"
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className={`w-full px-3 py-2 border rounded ${errors.some(er => er.toLowerCase().includes('phone')) ? 'border-red-500' : ''}`}
-            />
-
-            <div>
-              <label className="block font-medium mb-1">Additional Information</label>
-              <textarea
-                placeholder="Notes about your order, e.g. special notes for delivery."
-                value={form.notes}
-                onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                className="w-full px-3 py-2 border rounded h-24"
-              />
-            </div>
-
-            <div className="flex justify-start items-center">
-              <Link href="/home" className="text-sm text-gray-600">Continue shopping</Link>
-            </div>
-          </form>
-        </div>
-
-        <aside className="bg-white h-fit p-6 rounded shadow">
-          <h3 className="text-lg font-bold mb-4">Your Order</h3>
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, ease: "easeOut" }}
+      className="container mx-auto px-4 py-10 lg:px-6 lg:py-14"
+    >
+      <section className="mb-10 rounded-[32px] border border-white/90 bg-white/90 p-6 shadow-soft backdrop-blur-xl lg:p-8">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-3">
-            {items.map((it) => (
-              <div key={it.id} className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <img src={it.image} alt={it.name} className="w-12 h-12 object-contain" />
-                  <div>
-                    <div className="text-sm font-medium">{it.name}</div>
-                    <div className="text-xs text-gray-500">Qty: {it.quantity}</div>
-                  </div>
-                </div>
-                <div className="text-sm font-semibold">{formatToNaira((parseFloat(String(it.price).replace(/[^0-9.]/g, '')) * it.quantity).toString())}</div>
+            <span className="inline-flex rounded-full bg-primary/10 px-4 py-1 text-sm font-semibold text-primary">
+              Premium Checkout
+            </span>
+            <div className="space-y-2">
+              <h1 className="text-3xl font-semibold tracking-tight text-neutral-950 sm:text-4xl">
+                Secure, effortless checkout
+              </h1>
+              <p className="max-w-2xl text-base text-neutral-600">
+                Complete your order with a premium cart experience crafted for fast, confident purchases.
+              </p>
+            </div>
+          </div>
+          <div className="grid w-full grid-cols-3 gap-3 text-center text-sm text-neutral-600 sm:w-[420px]">
+            {progressSteps.map((step) => (
+              <div
+                key={step.label}
+                className={`rounded-[28px] border px-4 py-3 ${
+                  step.active
+                    ? "border-primary/20 bg-primary/5 text-primary"
+                    : "border-neutral-200 bg-neutral-50"
+                }`}
+              >
+                {step.label}
               </div>
             ))}
           </div>
+        </div>
+      </section>
 
-          <div className="mt-4 border-t pt-4">
-            <div className="flex justify-between mb-2">
-              <span>Subtotal</span>
-              <span>{formatToNaira(subtotal.toString())}</span>
-            </div>
-            <div className="flex justify-between font-bold">
-              <span>Total</span>
-              <span>{formatToNaira(subtotal.toString())}</span>
-            </div>
+      {items.length === 0 ? (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="flex min-h-[360px] items-center justify-center rounded-[32px] border border-dashed border-neutral-300 bg-white/90 p-10 shadow-soft"
+        >
+          <div className="max-w-md text-center">
+            <h2 className="mb-4 text-3xl font-semibold text-neutral-950">Your cart is empty</h2>
+            <p className="mb-6 text-neutral-600">
+              Add premium electronics to your cart and enjoy a fast, modern checkout experience.
+            </p>
+            <Link
+              href="/home"
+              className="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-primary/20 transition hover:bg-primary-700"
+            >
+              Continue shopping
+            </Link>
           </div>
+        </motion.div>
+      ) : (
+        <div className="grid gap-8 lg:grid-cols-[1.7fr_1fr]">
+          <motion.section
+            layout
+            className="space-y-8 rounded-[32px] bg-white p-6 shadow-soft lg:p-8"
+          >
+            {errors.length > 0 && (
+              <div className="rounded-3xl border border-error/20 bg-error/10 p-4 text-sm text-error">
+                <p className="font-semibold">We found a few issues:</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5">
+                  {errors.map((err, index) => (
+                    <li key={index}>{err}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
-          {/* Payment methods when form is valid */}
-          <div className="mt-6">
-            <h4 className="font-semibold mb-2">Payment</h4>
-            <div className="space-y-2">
-              <label className={`flex items-center gap-3 p-2 border rounded ${paymentMethod === 'paystack' ? 'border-purple-600' : ''}`}>
-                <input type="radio" name="payment" checked={paymentMethod === 'paystack'} onChange={() => setPaymentMethod('paystack')} />
-                <span>Pay with Paystack</span>
-              </label>
-              <label className={`flex items-center gap-3 p-2 border rounded ${paymentMethod === 'stripe' ? 'border-purple-600' : ''}`}>
-                <input type="radio" name="payment" checked={paymentMethod === 'stripe'} onChange={() => setPaymentMethod('stripe')} />
-                <span>Pay with Stripe</span>
-              </label>
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div className="space-y-3">
+                <h2 className="text-xl font-semibold text-neutral-950">Contact details</h2>
+                <label className="block text-sm font-medium text-neutral-700">Email address</label>
+                <input
+                  type="email"
+                  aria-label="Email address"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  placeholder="you@example.com"
+                  className={fieldClass}
+                />
+              </div>
+              <div className="space-y-3">
+                <h2 className="text-xl font-semibold text-neutral-950">Billing address</h2>
+                <label className="block text-sm font-medium text-neutral-700">Street address</label>
+                <input
+                  type="text"
+                  aria-label="Street address"
+                  value={form.address}
+                  onChange={(e) => setForm({ ...form, address: e.target.value })}
+                  placeholder="House number and street"
+                  className={fieldClass}
+                />
+              </div>
             </div>
-            <div className="mt-4">
-              <button onClick={handleSubmit} className="w-full py-3 bg-green-600 text-white rounded">Place Order {formatToNaira(subtotal.toString())}</button>
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div className="space-y-3">
+                <label className="block text-sm font-medium text-neutral-700">First name</label>
+                <input
+                  type="text"
+                  aria-label="First name"
+                  value={form.firstName}
+                  onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+                  placeholder="First name"
+                  className={fieldClass}
+                />
+              </div>
+              <div className="space-y-3">
+                <label className="block text-sm font-medium text-neutral-700">Last name</label>
+                <input
+                  type="text"
+                  aria-label="Last name"
+                  value={form.lastName}
+                  onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+                  placeholder="Last name"
+                  className={fieldClass}
+                />
+              </div>
             </div>
-          </div>
-        </aside>
-      </div>
-    </div>
+
+            <div className="grid gap-6 lg:grid-cols-3">
+              <div className="space-y-3">
+                <label className="block text-sm font-medium text-neutral-700">City</label>
+                <input
+                  type="text"
+                  aria-label="City"
+                  value={form.city}
+                  onChange={(e) => setForm({ ...form, city: e.target.value })}
+                  placeholder="City"
+                  className={fieldClass}
+                />
+              </div>
+              <div className="space-y-3">
+                <label className="block text-sm font-medium text-neutral-700">State / Region</label>
+                <input
+                  type="text"
+                  aria-label="State or region"
+                  value={form.state}
+                  onChange={(e) => setForm({ ...form, state: e.target.value })}
+                  placeholder="State / Region"
+                  className={fieldClass}
+                />
+              </div>
+              <div className="space-y-3">
+                <label className="block text-sm font-medium text-neutral-700">ZIP code</label>
+                <input
+                  type="text"
+                  aria-label="ZIP code"
+                  value={form.zip}
+                  onChange={(e) => setForm({ ...form, zip: e.target.value })}
+                  placeholder="ZIP code"
+                  className={fieldClass}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div className="space-y-3">
+                <label className="block text-sm font-medium text-neutral-700">Country</label>
+                <select
+                  aria-label="Country"
+                  value={form.country}
+                  onChange={(e) => setForm({ ...form, country: e.target.value })}
+                  className={fieldClass}
+                >
+                  {countryOptions.map((country) => (
+                    <option key={country} value={country}>
+                      {country}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-3">
+                <label className="block text-sm font-medium text-neutral-700">Phone number</label>
+                <input
+                  type="tel"
+                  aria-label="Phone number"
+                  value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  placeholder="+1 234 567 8900"
+                  className={fieldClass}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <label className="block text-sm font-medium text-neutral-700">Apartment, suite, unit, etc. (optional)</label>
+              <input
+                type="text"
+                aria-label="Apartment or unit"
+                value={form.apartment}
+                onChange={(e) => setForm({ ...form, apartment: e.target.value })}
+                placeholder="Apartment, suite, unit..."
+                className={fieldClass}
+              />
+            </div>
+
+            <div className="space-y-3">
+              <label className="block text-sm font-medium text-neutral-700">Order notes</label>
+              <textarea
+                aria-label="Order notes"
+                rows={4}
+                value={form.notes}
+                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                placeholder="Add special delivery instructions or gift notes."
+                className={fieldClass}
+              />
+            </div>
+          </motion.section>
+
+          <aside className="space-y-8 rounded-[32px] bg-gradient-to-br from-white to-slate-50 p-6 shadow-soft lg:p-8">
+            <div className="flex items-center gap-3 text-sm text-neutral-500">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+                $</span>
+              <div>Order summary</div>
+            </div>
+
+            <div className="space-y-4 rounded-3xl border border-neutral-200 bg-white p-5">
+              {items.map((item) => {
+                const itemPrice = parseFloat(String(item.price).replace(/[^0-9.]/g, "")) || 0;
+                return (
+                  <div key={item.id} className="flex items-center gap-4">
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="h-16 w-16 rounded-3xl border border-neutral-200 object-contain p-2"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-neutral-950">{item.name}</p>
+                      <p className="text-xs text-neutral-500">Qty {item.quantity}</p>
+                    </div>
+                    <p className="text-sm font-semibold text-neutral-950">
+                      {formatToNaira((itemPrice * item.quantity).toString())}
+                    </p>
+                  </div>
+                );
+              })}
+              <div className="rounded-3xl bg-neutral-50 p-4 text-sm text-neutral-600">
+                <p className="font-medium text-neutral-900">Need help?</p>
+                <p>
+                  Contact our checkout team at <span className="text-primary">support@electronicstore.com</span>.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-4 rounded-3xl border border-neutral-200 bg-white p-5 text-sm text-neutral-600">
+              <div className="flex items-center justify-between">
+                <span>Subtotal</span>
+                <span>{formatToNaira(subtotal.toString())}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Shipping estimate</span>
+                <span>{formatToNaira(shippingEstimate.toString())}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Discount</span>
+                <span className="text-success">-₦0</span>
+              </div>
+            </div>
+
+            <div className="rounded-3xl bg-primary/5 p-6 text-center">
+              <p className="text-sm uppercase tracking-[0.2em] text-primary">Total</p>
+              <p className="mt-2 text-3xl font-semibold text-neutral-950">{formatToNaira(grandTotal.toString())}</p>
+            </div>
+
+            <div className="grid gap-3">
+              <div className="space-y-2">
+                <p className="text-sm font-semibold text-neutral-900">Choose payment</p>
+                <div className="grid gap-3">
+                  <label className="flex items-center justify-between gap-4 rounded-[28px] border border-neutral-200 bg-white p-3 text-sm transition hover:border-primary hover:bg-primary/5">
+                    <span>Paystack</span>
+                    <input
+                      type="radio"
+                      name="payment-method"
+                      value="paystack"
+                      checked={paymentMethod === "paystack"}
+                      onChange={() => setPaymentMethod("paystack")}
+                      className="peer sr-only"
+                    />
+                  </label>
+                  <label className="flex items-center justify-between gap-4 rounded-[28px] border border-neutral-200 bg-white p-3 text-sm transition hover:border-primary hover:bg-primary/5">
+                    <span>Stripe</span>
+                    <input
+                      type="radio"
+                      name="payment-method"
+                      value="stripe"
+                      checked={paymentMethod === "stripe"}
+                      onChange={() => setPaymentMethod("stripe")}
+                      className="peer sr-only"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <button
+                onClick={handleSubmit}
+                className="inline-flex w-full items-center justify-center rounded-[28px] bg-primary px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-primary/20 transition hover:bg-primary-700"
+              >
+                Continue to payment
+              </button>
+              <Link
+                href="/cart"
+                className="inline-flex w-full items-center justify-center rounded-[28px] border border-neutral-200 bg-white px-5 py-3 text-sm font-semibold text-neutral-900 transition hover:bg-neutral-50"
+              >
+                Review cart
+              </Link>
+            </div>
+          </aside>
+        </div>
+      )}
+    </motion.div>
   );
 }

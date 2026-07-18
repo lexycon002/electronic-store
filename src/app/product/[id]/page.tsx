@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { formatToNaira } from "@/_lib/utils";
 import { Check, Minus, Plus, ShoppingCart } from "lucide-react";
@@ -11,13 +12,9 @@ import TopFeatured from '@/components/TopFeatured';
 
 // Payment methods use a single combined image saved in public/images/payment.png
 
-type ProductDetailProps = {
-  params: {
-    id: string;
-  };
-};
-
-export default function ProductDetail({ params }: ProductDetailProps) {
+export default function ProductDetail() {
+  const params = useParams();
+  const id = params?.id as string;
   type Product = {
     id: string | number;
     name: string;
@@ -41,7 +38,7 @@ export default function ProductDetail({ params }: ProductDetailProps) {
   useEffect(() => {
     const fetchProduct = async () => {
       try {
-        const res = await fetch(`/api/products/${params.id}`);
+        const res = await fetch(`/api/products/${id}`);
         if (!res.ok) throw new Error("Failed to fetch product");
         const data = await res.json();
         setProduct(data);
@@ -53,7 +50,7 @@ export default function ProductDetail({ params }: ProductDetailProps) {
     };
     
     fetchProduct();
-  }, [params.id]);
+  }, [id]);
 
   const handleIncrement = () => setQuantity(prev => prev + 1);
   const handleDecrement = () => setQuantity(prev => Math.max(1, prev - 1));

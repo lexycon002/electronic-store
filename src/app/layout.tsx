@@ -1,11 +1,11 @@
 import React from 'react'
 import "./globals.css"
-import { CartProvider } from '@/context/CartContext'
-import PageShell from '@/components/PageShell'
-import ToastClient from '@/components/ToastClient'
+import { CartProvider } from '../context/CartContext'
+import PageShell from '../components/PageShell'
+import ToastClient from '../components/ToastClient'
 
 export const metadata = {
-    title: 'My Next.js App',
+    title: 'ElectroMart - Your One-Stop Electronics Shop',
     description: 'A simple Next.js application with a custom layout.',
 }
 
@@ -16,7 +16,7 @@ export default function RootLayout({
 }) { 
     return (
         <html lang="en">
-            <body style={{ backgroundColor: "#f7fbfc"}}>
+            <body suppressHydrationWarning style={{ backgroundColor: "#f7fbfc" }}>
                 <CartProvider>
                     <PageShell>{children}</PageShell>
                     <ToastClient />

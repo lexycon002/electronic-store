@@ -81,9 +81,9 @@ function Navbar() {
 
             {/* Dropdown Items */}
             <ul
-              className={`bg-purple-600 shadow-lg mt-2 w-60 transition-all duration-300
-              lg:absolute lg:top-10 lg:left-0 lg:opacity-0 lg:invisible lg:group-hover:opacity-100 lg:group-hover:visible
-              ${isDropdownOpen ? "opacity-100 visible" : "opacity-0 invisible"} z-50`}
+              className={`bg-purple-600 shadow-lg mt-2 w-full lg:w-60 overflow-hidden transition-all duration-700
+              lg:absolute lg:top-10 lg:left-0 lg:opacity-0 lg:invisible lg:group-hover:opacity-100 lg:group-hover:visible lg:max-h-80
+              ${isDropdownOpen ? "max-h-64 opacity-100 visible" : "max-h-0 opacity-0 invisible lg:opacity-0 lg:invisible"} z-50`}
             >
               <li className="px-4 py-2 hover:bg-white hover:text-black">
                 <Link href="/products/phones">

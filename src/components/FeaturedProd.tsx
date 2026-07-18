@@ -8,6 +8,7 @@ import { formatToNaira } from '@/_lib/utils';
 
 type Product = {
   id: string | number;
+  goods_id?: string | number;
   name: string;
   image: string;
   price: string;

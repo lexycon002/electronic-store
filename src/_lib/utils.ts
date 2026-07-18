@@ -117,29 +117,29 @@ export const promoBanners = [
  * @param usdPrice Price in USD (can be string with $ or number)
  * @returns Formatted price in Naira
  */
-export function formatToNaira(usdPrice: string | number): string {
-  // Remove $ and commas if present
-  const cleanPrice = typeof usdPrice === 'string' 
-    ? usdPrice.replace('$', '').replace(',', '') 
-    : usdPrice.toString();
-
-  // Convert to number and multiply by exchange rate.
-  // Use NEXT_PUBLIC_USD_TO_NGN env var when available (client-side and server-side),
-  // otherwise fall back to 800.
-  let rate = 800;
-  try {
-    const env = typeof process !== 'undefined' ? (process.env.NEXT_PUBLIC_USD_TO_NGN || process.env.NEXT_PUBLIC_USD_TO_NGN) : undefined;
-    const parsed = env ? Number(env) : NaN;
-    if (Number.isFinite(parsed) && parsed > 0) rate = parsed;
-  } catch {
-    // ignore and use fallback
+export function formatToNaira(
+  usdPrice: string | number | undefined | null
+): string {
+  if (usdPrice === undefined || usdPrice === null) {
+    return "₦0";
   }
 
-  const nairaAmount = parseFloat(cleanPrice) * rate;
+  const cleanPrice =
+    typeof usdPrice === "string"
+      ? usdPrice.replace(/\$/g, "").replace(/,/g, "")
+      : String(usdPrice);
 
-  // Format with thousand separators (no decimals)
+  const amount = Number(cleanPrice);
+
+  if (isNaN(amount)) {
+    return "₦0";
+  }
+
+  const rate = Number(process.env.NEXT_PUBLIC_USD_TO_NGN) || 1350;
+
   return (
-    '₦' + nairaAmount.toLocaleString('en-NG', {
+    "₦" +
+    (amount * rate).toLocaleString("en-NG", {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     })
